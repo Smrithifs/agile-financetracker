@@ -20,7 +20,7 @@ public class IncomeFragment extends Fragment {
     EditText etIncomeTitle, etIncomeAmount, etIncomeDate, etIncomeNote;
     Spinner spinnerIncomeCategory;
     Button btnSaveIncome;
-    DatabaseHelper dbHelper;
+    FirebaseHelper firebaseHelper;
 
     public IncomeFragment() {
         // Required empty public constructor
@@ -40,8 +40,8 @@ public class IncomeFragment extends Fragment {
         spinnerIncomeCategory = view.findViewById(R.id.spinner_income_category);
         btnSaveIncome = view.findViewById(R.id.btn_save_income);
 
-        // Initialize database helper
-        dbHelper = new DatabaseHelper(requireContext());
+        // Initialize Firebase helper
+        firebaseHelper = new FirebaseHelper(requireContext());
 
         // Spinner categories
         String[] categories = {"Salary", "Freelance", "Pocket Money", "Gift", "Other"};
@@ -118,21 +118,25 @@ public class IncomeFragment extends Fragment {
             return;
         }
 
-        boolean isInserted = dbHelper.insertTransaction(
+        firebaseHelper.insertTransaction(
                 title,
                 amount,
                 category,
                 "income",
                 date,
-                note
+                note,
+                new FirebaseHelper.BooleanCallback() {
+                    @Override
+                    public void onCallback(boolean success) {
+                        if (success) {
+                            Toast.makeText(requireContext(), "Income saved successfully", Toast.LENGTH_SHORT).show();
+                            clearFields();
+                        } else {
+                            Toast.makeText(requireContext(), "Failed to save income", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }
         );
-
-        if (isInserted) {
-            Toast.makeText(requireContext(), "Income saved successfully", Toast.LENGTH_SHORT).show();
-            clearFields();
-        } else {
-            Toast.makeText(requireContext(), "Failed to save income", Toast.LENGTH_SHORT).show();
-        }
     }
 
     private void clearFields() {

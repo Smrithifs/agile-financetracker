@@ -25,7 +25,7 @@ public class ReportFragment extends Fragment {
     private TextView tvCatFood, tvCatTransport, tvCatEnt;
     private TextView tvCatFoodAmount, tvCatTransportAmount, tvCatEntAmount;
     private PieChart pieChartExpense;
-    private DatabaseHelper dbHelper;
+    private FirebaseHelper firebaseHelper;
 
     @Nullable
     @Override
@@ -48,8 +48,8 @@ public class ReportFragment extends Fragment {
 
         pieChartExpense = view.findViewById(R.id.pie_chart_expense);
 
-        // 2. Create DatabaseHelper object
-        dbHelper = new DatabaseHelper(requireContext());
+        // 2. Create FirebaseHelper object
+        firebaseHelper = new FirebaseHelper(requireContext());
 
         // 3. Load data
         updateReportData();
@@ -65,33 +65,52 @@ public class ReportFragment extends Fragment {
     }
 
     private void updateReportData() {
-        // Fetch data from DatabaseHelper
-        double income = dbHelper.getTotalIncome();
-        double expense = dbHelper.getTotalExpense();
-        double savings = dbHelper.getBalance();
+        // Fetch data from FirebaseHelper asynchronously
+        firebaseHelper.getTotalIncome(new FirebaseHelper.DoubleCallback() {
+            @Override
+            public void onCallback(double income) {
+                firebaseHelper.getTotalExpense(new FirebaseHelper.DoubleCallback() {
+                    @Override
+                    public void onCallback(double expense) {
+                        double savings = income - expense;
 
-        // 4. Update Summary Section with currency symbol ₹
-        tvIncome.setText("+₹" + income);
-        tvExpense.setText("-₹" + expense);
-        tvSavings.setText("₹" + savings);
+                        // Update Summary Section with currency symbol $
+                        tvIncome.setText("+$" + income);
+                        tvExpense.setText("-$" + expense);
+                        tvSavings.setText("$" + savings);
 
-        // 5. Category-wise spending using real database values
-        double foodExpense = dbHelper.getCategoryExpense("Food");
-        double transportExpense = dbHelper.getCategoryExpense("Travel");
-        double entertainmentExpense = dbHelper.getCategoryExpense("Entertainment");
-        
-        // Update labels
-        tvCatFood.setText("Food & Dining");
-        tvCatTransport.setText("Transport");
-        tvCatEnt.setText("Entertainment");
+                        // Category-wise spending using real database values
+                        firebaseHelper.getCategoryExpense("Food", new FirebaseHelper.DoubleCallback() {
+                            @Override
+                            public void onCallback(double foodExpense) {
+                                firebaseHelper.getCategoryExpense("Travel", new FirebaseHelper.DoubleCallback() {
+                                    @Override
+                                    public void onCallback(double transportExpense) {
+                                        firebaseHelper.getCategoryExpense("Entertainment", new FirebaseHelper.DoubleCallback() {
+                                            @Override
+                                            public void onCallback(double entertainmentExpense) {
+                                                // Update labels
+                                                tvCatFood.setText("Food & Dining");
+                                                tvCatTransport.setText("Transport");
+                                                tvCatEnt.setText("Entertainment");
 
-        // Update amount values with real data
-        tvCatFoodAmount.setText("₹" + foodExpense);
-        tvCatTransportAmount.setText("₹" + transportExpense);
-        tvCatEntAmount.setText("₹" + entertainmentExpense);
+                                                // Update amount values with real data
+                                                tvCatFoodAmount.setText("$" + foodExpense);
+                                                tvCatTransportAmount.setText("$" + transportExpense);
+                                                tvCatEntAmount.setText("$" + entertainmentExpense);
 
-        // 6. Configure PieChart using MPAndroidChart
-        setupPieChart(foodExpense, transportExpense, entertainmentExpense);
+                                                // Configure PieChart using MPAndroidChart
+                                                setupPieChart(foodExpense, transportExpense, entertainmentExpense);
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                    }
+                });
+            }
+        });
     }
 
     private void setupPieChart(double food, double transport, double entertainment) {

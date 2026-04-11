@@ -24,7 +24,7 @@ public class ExpenseFragment extends Fragment {
     private EditText etTitle, etAmount, etDate, etNote;
     private Spinner spinnerCategory;
     private Button btnSave;
-    private DatabaseHelper dbHelper;
+    private FirebaseHelper firebaseHelper;
 
     @Nullable
     @Override
@@ -40,8 +40,8 @@ public class ExpenseFragment extends Fragment {
         etNote = view.findViewById(R.id.et_expense_note);
         btnSave = view.findViewById(R.id.btn_save_expense);
 
-        // 2. Initialize DatabaseHelper object
-        dbHelper = new DatabaseHelper(getContext());
+        // 2. Initialize FirebaseHelper object
+        firebaseHelper = new FirebaseHelper(getContext());
 
         // 3. Initialize Spinner with expense categories
         String[] categories = {"Food", "Travel", "Shopping", "Bills", "Entertainment", "Health", "Other"};
@@ -103,17 +103,28 @@ public class ExpenseFragment extends Fragment {
             // Convert amount to double
             double amount = Double.parseDouble(amountStr);
 
-            // Call DatabaseHelper.insertTransaction with type = "expense"
-            boolean isInserted = dbHelper.insertTransaction(title, amount, category, "expense", date, note);
-
-            if (isInserted) {
-                // If success: show Toast and clear all input fields
-                Toast.makeText(getContext(), "Expense saved successfully", Toast.LENGTH_SHORT).show();
-                clearFields();
-            } else {
-                // If failure: show Toast
-                Toast.makeText(getContext(), "Failed to save expense", Toast.LENGTH_SHORT).show();
-            }
+            // Call FirebaseHelper.insertTransaction with type = "expense"
+            firebaseHelper.insertTransaction(
+                    title,
+                    amount,
+                    category,
+                    "expense",
+                    date,
+                    note,
+                    new FirebaseHelper.BooleanCallback() {
+                        @Override
+                        public void onCallback(boolean success) {
+                            if (success) {
+                                // If success: show Toast and clear all input fields
+                                Toast.makeText(getContext(), "Expense saved successfully", Toast.LENGTH_SHORT).show();
+                                clearFields();
+                            } else {
+                                // If failure: show Toast
+                                Toast.makeText(getContext(), "Failed to save expense", Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                    }
+            );
         } catch (NumberFormatException e) {
             Toast.makeText(getContext(), "Please enter a valid amount", Toast.LENGTH_SHORT).show();
         }

@@ -19,7 +19,7 @@ public class HomeFragment extends Fragment {
     private TextView tvBudgetText, tvBudgetPercent;
     private ProgressBar pbBudget;
     private Button btnAddIncome, btnAddExpense;
-    private DatabaseHelper dbHelper;
+    private FirebaseHelper firebaseHelper;
 
     @Nullable
     @Override
@@ -37,8 +37,8 @@ public class HomeFragment extends Fragment {
         btnAddIncome = view.findViewById(R.id.btn_add_income);
         btnAddExpense = view.findViewById(R.id.btn_add_expense);
 
-        // 2. Create DatabaseHelper object
-        dbHelper = new DatabaseHelper(requireContext());
+        // 2. Create FirebaseHelper object
+        firebaseHelper = new FirebaseHelper(requireContext());
 
         // 3. Load data from database
         updateDashboardData();
@@ -71,37 +71,49 @@ public class HomeFragment extends Fragment {
     }
 
     private void updateDashboardData() {
-        // Fetch data from DatabaseHelper
-        double totalIncome = dbHelper.getTotalIncome();
-        double totalExpense = dbHelper.getTotalExpense();
-        double balance = dbHelper.getBalance();
-        double budget = dbHelper.getBudget();
+        // Fetch data from FirebaseHelper asynchronously
+        firebaseHelper.getTotalIncome(new FirebaseHelper.DoubleCallback() {
+            @Override
+            public void onCallback(double totalIncome) {
+                firebaseHelper.getTotalExpense(new FirebaseHelper.DoubleCallback() {
+                    @Override
+                    public void onCallback(double totalExpense) {
+                        firebaseHelper.getBudget(new FirebaseHelper.DoubleCallback() {
+                            @Override
+                            public void onCallback(double budget) {
+                                double balance = totalIncome - totalExpense;
 
-        // 4. Update UI with currency symbol ₹
-        tvTotalIncome.setText("+₹" + totalIncome);
-        tvTotalExpense.setText("-₹" + totalExpense);
-        tvTotalBalance.setText("₹" + balance);
+                                // Update UI with currency symbol $
+                                tvTotalIncome.setText("+$" + totalIncome);
+                                tvTotalExpense.setText("-$" + totalExpense);
+                                tvTotalBalance.setText("$" + balance);
 
-        // 5. Budget logic
-        if (budget == 0) {
-            tvBudgetText.setText("No budget set");
-            pbBudget.setProgress(0);
-            tvBudgetPercent.setText("0%");
-        } else {
-            // Calculate percentage
-            double percent = (totalIncome > 0 || totalExpense > 0) ? (totalExpense / budget) * 100 : 0;
+                                // Budget logic
+                                if (budget == 0) {
+                                    tvBudgetText.setText("No budget set");
+                                    pbBudget.setProgress(0);
+                                    tvBudgetPercent.setText("0%");
+                                } else {
+                                    // Calculate percentage
+                                    double percent = (totalIncome > 0 || totalExpense > 0) ? (totalExpense / budget) * 100 : 0;
 
-            if (percent > 100) {
-                percent = 100;
-                tvBudgetText.setText("Budget exceeded!");
-            } else {
-                tvBudgetText.setText("₹" + totalExpense + " of ₹" + budget + " used");
+                                    if (percent > 100) {
+                                        percent = 100;
+                                        tvBudgetText.setText("Budget exceeded!");
+                                    } else {
+                                        tvBudgetText.setText("$" + totalExpense + " of $" + budget + " used");
+                                    }
+
+                                    // Update Progress Bar and Percentage Text
+                                    pbBudget.setProgress((int) percent);
+                                    tvBudgetPercent.setText((int) percent + "%");
+                                }
+                            }
+                        });
+                    }
+                });
             }
-
-            // Update Progress Bar and Percentage Text
-            pbBudget.setProgress((int) percent);
-            tvBudgetPercent.setText((int) percent + "%");
-        }
+        });
     }
 
     private void switchFragment(Fragment fragment) {
