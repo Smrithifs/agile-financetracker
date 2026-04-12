@@ -50,6 +50,13 @@
             android:theme="@style/Theme.FinanceTracker.NoActionBar"
             android:parentActivityName=".MainActivity" />
             
+        <!-- Expense History Activity -->
+        <activity
+            android:name=".ExpenseHistoryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinanceTracker.NoActionBar"
+            android:parentActivityName=".MainActivity" />
+            
     </application>
 
 </manifest>

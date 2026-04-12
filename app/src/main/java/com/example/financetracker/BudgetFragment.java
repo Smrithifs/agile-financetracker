@@ -18,10 +18,11 @@ import androidx.fragment.app.Fragment;
 public class BudgetFragment extends Fragment {
 
     private EditText etMonthlyBudget;
-    private Button btnSaveBudget;
+    private Button btnSaveBudget, btnEditBudget, btnDeleteBudget;
     private TextView tvSpentAmount, tvRemainingAmount, tvBudgetStatus;
     private ProgressBar pbBudgetUsage;
     private FirebaseHelper firebaseHelper;
+    private boolean hasBudget = false;
 
     @Nullable
     @Override
@@ -32,6 +33,8 @@ public class BudgetFragment extends Fragment {
         // 1. Connect views using findViewById
         etMonthlyBudget = view.findViewById(R.id.et_monthly_budget);
         btnSaveBudget = view.findViewById(R.id.btn_save_budget);
+        btnEditBudget = view.findViewById(R.id.btn_edit_budget);
+        btnDeleteBudget = view.findViewById(R.id.btn_delete_budget);
         tvSpentAmount = view.findViewById(R.id.tv_spent_amount);
         tvRemainingAmount = view.findViewById(R.id.tv_remaining_amount);
         pbBudgetUsage = view.findViewById(R.id.pb_budget_usage);
@@ -43,11 +46,25 @@ public class BudgetFragment extends Fragment {
         // 3. Load current budget and expenses on open
         loadBudgetOverview();
 
-        // 4. Handle Save Budget button click
+        // 4. Handle button clicks
         btnSaveBudget.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 saveBudget();
+            }
+        });
+
+        btnEditBudget.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                enableBudgetEditing(true);
+            }
+        });
+
+        btnDeleteBudget.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showDeleteBudgetConfirmation();
             }
         });
 
@@ -57,27 +74,26 @@ public class BudgetFragment extends Fragment {
     private void saveBudget() {
         String budgetStr = etMonthlyBudget.getText().toString().trim();
 
-        // Validate that it is not empty
         if (TextUtils.isEmpty(budgetStr)) {
             Toast.makeText(getContext(), "Please enter a budget amount", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        // Convert to double
+        double budget;
         try {
-            // Convert it to double
-            double budgetAmount = Double.parseDouble(budgetStr);
-
-            // Call FirebaseHelper.saveBudget()
-            firebaseHelper.saveBudget(budgetAmount, new FirebaseHelper.BooleanCallback() {
+            budget = Double.parseDouble(budgetStr);
+            
+            // Save to Firebase
+            firebaseHelper.saveBudget(budget, new FirebaseHelper.BooleanCallback() {
                 @Override
                 public void onCallback(boolean success) {
                     if (success) {
-                        // If save is successful: show Toast, clear EditText, refresh overview
                         Toast.makeText(getContext(), "Budget saved successfully", Toast.LENGTH_SHORT).show();
-                        etMonthlyBudget.setText("");
+                        hasBudget = true;
+                        enableBudgetEditing(false);
                         loadBudgetOverview();
                     } else {
-                        // If save fails: show Toast
                         Toast.makeText(getContext(), "Failed to save budget", Toast.LENGTH_SHORT).show();
                     }
                 }
@@ -95,41 +111,118 @@ public class BudgetFragment extends Fragment {
                 firebaseHelper.getTotalExpense(new FirebaseHelper.DoubleCallback() {
                     @Override
                     public void onCallback(double totalExpense) {
-                        // Calculate values
-                        double spentAmount = totalExpense;
-                        double remainingAmount = budget - totalExpense;
-
-                        // Update TextVews
-                        tvSpentAmount.setText("₹" + String.format("%.2f", spentAmount));
-
-                        // If expense is more than budget, show remaining as 0 or negative
-                        if (remainingAmount < 0) {
-                            tvRemainingAmount.setText("₹" + String.format("%.2f", remainingAmount));
-                            tvRemainingAmount.setTextColor(getResources().getColor(R.color.red_expense));
-                        } else {
-                            tvRemainingAmount.setText("₹" + String.format("%.2f", remainingAmount));
-                            tvRemainingAmount.setTextColor(getResources().getColor(R.color.green_income));
-                        }
-
-                        // Calculate progress percentage
-                        int progress = 0;
+                        // Update UI with new method
+                        updateBudgetUI(totalExpense, budget);
+                        
+                        // Update UI state based on whether budget exists
                         if (budget > 0) {
-                            progress = (int) ((totalExpense / budget) * 100);
-                        }
-
-                        // Update progress bar and status text
-                        if (progress > 100) {
-                            pbBudgetUsage.setProgress(100); // Should not go above 100
-                            tvBudgetStatus.setText("Budget exceeded!");
-                            tvBudgetStatus.setTextColor(getResources().getColor(R.color.red_expense));
+                            etMonthlyBudget.setText(String.format("%.2f", budget));
+                            hasBudget = true;
+                            enableBudgetEditing(false);
                         } else {
-                            pbBudgetUsage.setProgress(progress);
-                            tvBudgetStatus.setText("You have used " + progress + "% of your budget");
-                            tvBudgetStatus.setTextColor(getResources().getColor(R.color.text_grey));
+                            etMonthlyBudget.setText("");
+                            hasBudget = false;
+                            enableBudgetEditing(true);
                         }
                     }
                 });
             }
         });
+    }
+
+    private void enableBudgetEditing(boolean enable) {
+        etMonthlyBudget.setEnabled(enable);
+        if (enable) {
+            btnSaveBudget.setVisibility(View.VISIBLE);
+            btnEditBudget.setVisibility(View.GONE);
+            btnDeleteBudget.setVisibility(View.GONE);
+        } else {
+            btnSaveBudget.setVisibility(View.GONE);
+            btnEditBudget.setVisibility(View.VISIBLE);
+            btnDeleteBudget.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void showDeleteBudgetConfirmation() {
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(getContext());
+        builder.setTitle("Delete Budget")
+        .setMessage("Are you sure you want to delete your budget? This action cannot be undone.")
+        .setPositiveButton("Delete", (dialog, which) -> {
+            firebaseHelper.deleteBudget(new FirebaseHelper.BooleanCallback() {
+                @Override
+                public void onCallback(boolean success) {
+                    if (success) {
+                        Toast.makeText(getContext(), "Budget deleted successfully", Toast.LENGTH_SHORT).show();
+                        etMonthlyBudget.setText("");
+                        hasBudget = false;
+                        enableBudgetEditing(true);
+                        loadBudgetOverview();
+                    } else {
+                        Toast.makeText(getContext(), "Failed to delete budget", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        })
+        .setNegativeButton("Cancel", null)
+        .show();
+    }
+
+    private void checkBudgetNotifications(double spent, double budget) {
+        if (budget <= 0) return;
+
+        double percentage = (spent / budget) * 100;
+        
+        if (percentage >= 100) {
+            // Budget exceeded
+            tvBudgetStatus.setText("Budget Exceeded!");
+            tvBudgetStatus.setTextColor(getResources().getColor(R.color.red_expense));
+            showBudgetNotification("Budget Alert", "You have exceeded your monthly budget!");
+        } else if (percentage >= 80) {
+            // Budget warning
+            tvBudgetStatus.setText("Budget Warning: Almost reached!");
+            tvBudgetStatus.setTextColor(getResources().getColor(android.R.color.holo_orange_dark));
+            showBudgetNotification("Budget Warning", "You have used " + String.format("%.1f", percentage) + "% of your budget.");
+        } else if (percentage >= 50) {
+            // Budget info
+            tvBudgetStatus.setText("Budget: On track");
+            tvBudgetStatus.setTextColor(getResources().getColor(R.color.green_income));
+        } else {
+            // Budget good
+            tvBudgetStatus.setText("Budget: Good");
+            tvBudgetStatus.setTextColor(getResources().getColor(R.color.green_income));
+        }
+    }
+
+    private void showBudgetNotification(String title, String message) {
+        // Create a simple toast notification for now
+        // In a real app, you might want to use a proper notification system
+        Toast.makeText(getContext(), title + ": " + message, Toast.LENGTH_LONG).show();
+    }
+
+    private void updateBudgetUI(double spent, double budget) {
+        if (budget <= 0) {
+            // No budget set
+            tvSpentAmount.setText("Spent: ₹" + String.format("%.2f", spent));
+            tvRemainingAmount.setText("No budget set");
+            tvBudgetStatus.setText("No budget set");
+            tvBudgetStatus.setTextColor(getResources().getColor(R.color.text_grey));
+            pbBudgetUsage.setProgress(0);
+            return;
+        }
+        
+        double remaining = budget - spent;
+        double percentage = (spent / budget) * 100;
+        
+        tvSpentAmount.setText("Spent: ₹" + String.format("%.2f", spent));
+        tvRemainingAmount.setText("Remaining: ₹" + String.format("%.2f", remaining));
+        
+        if (percentage > 100) {
+            percentage = 100;
+        }
+        
+        pbBudgetUsage.setProgress((int) percentage);
+        
+        // Check for budget notifications
+        checkBudgetNotifications(spent, budget);
     }
 }

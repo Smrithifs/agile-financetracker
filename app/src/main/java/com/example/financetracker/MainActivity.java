@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.financetracker.utils.SessionManager;
 import com.google.android.material.navigation.NavigationView;
+import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
 
@@ -50,6 +51,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         toggle.syncState();
 
         navigationView.setNavigationItemSelectedListener(this);
+
+        // Setup back press callback
+        setupOnBackPressedCallback();
 
         // Load user data in navigation header
         loadNavigationHeader();
@@ -98,6 +102,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             loadFragment(new BudgetFragment());
         } else if (id == R.id.nav_reports) {
             loadFragment(new ReportFragment());
+        } else if (id == R.id.nav_expense_history) {
+            startActivity(new Intent(MainActivity.this, ExpenseHistoryActivity.class));
         } else if (id == R.id.nav_profile) {
             startActivity(new Intent(MainActivity.this, ProfileActivity.class));
         } else if (id == R.id.nav_logout) {
@@ -128,13 +134,24 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         finish();
     }
 
-    @Override
-    public void onBackPressed() {
-        if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            drawerLayout.closeDrawer(GravityCompat.START);
-        } else {
-            super.onBackPressed();
-        }
+    
+    private void setupOnBackPressedCallback() {
+        OnBackPressedCallback callback = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    // Handle back press for fragments or finish activity
+                    if (getSupportFragmentManager().getBackStackEntryCount() > 0) {
+                        getSupportFragmentManager().popBackStack();
+                    } else {
+                        finish();
+                    }
+                }
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, callback);
     }
 
     @Override

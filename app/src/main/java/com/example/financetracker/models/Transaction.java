@@ -4,7 +4,7 @@ import com.google.firebase.firestore.ServerTimestamp;
 import java.util.Date;
 
 public class Transaction {
-    private String id;
+    private String id; // Firestore document ID
     private String title;
     private double amount;
     private String category;

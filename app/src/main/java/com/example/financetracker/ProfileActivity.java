@@ -14,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.financetracker.models.User;
 import com.example.financetracker.utils.SessionManager;
 import com.google.android.material.textfield.TextInputEditText;
+import androidx.activity.OnBackPressedCallback;
 
 import java.text.SimpleDateFormat;
 import java.util.Locale;
@@ -28,50 +29,7 @@ public class ProfileActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private User currentUser;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_profile);
-
-        // Initialize FirebaseHelper and SessionManager
-        firebaseHelper = new FirebaseHelper(this);
-        sessionManager = new SessionManager(this);
-
-        // Initialize views
-        ivProfilePicture = findViewById(R.id.iv_profile_picture);
-        etUsername = findViewById(R.id.et_profile_username);
-        etEmail = findViewById(R.id.et_profile_email);
-        tvMemberSince = findViewById(R.id.tv_member_since);
-        btnUpdateProfile = findViewById(R.id.btn_update_profile);
-        btnChangePassword = findViewById(R.id.btn_change_password);
-        btnLogout = findViewById(R.id.btn_logout);
-
-        // Set click listeners
-        btnUpdateProfile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                updateProfile();
-            }
-        });
-
-        btnChangePassword.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startActivity(new Intent(ProfileActivity.this, PasswordRecoveryActivity.class));
-            }
-        });
-
-        btnLogout.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                logoutUser();
-            }
-        });
-
-        // Load user data
-        loadUserData();
-    }
-
+    
     private void loadUserData() {
         // Load from session first
         etUsername.setText(sessionManager.getUsername());
@@ -141,8 +99,69 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_profile);
+
+        // Initialize FirebaseHelper and SessionManager
+        firebaseHelper = new FirebaseHelper(this);
+        sessionManager = new SessionManager(this);
+
+        // Initialize views
+        ivProfilePicture = findViewById(R.id.iv_profile_picture);
+        etUsername = findViewById(R.id.et_profile_username);
+        etEmail = findViewById(R.id.et_profile_email);
+        tvMemberSince = findViewById(R.id.tv_member_since);
+        btnUpdateProfile = findViewById(R.id.btn_update_profile);
+        btnChangePassword = findViewById(R.id.btn_change_password);
+        btnLogout = findViewById(R.id.btn_logout);
+
+        // Setup back press callback
+        setupOnBackPressedCallback();
+
+        // Load user data
+        loadUserData();
+
+        // Setup click listeners
+        setupClickListeners();
+    }
+
+    private void setupClickListeners() {
+        btnUpdateProfile.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                updateProfile();
+            }
+        });
+
+        btnChangePassword.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(ProfileActivity.this, PasswordRecoveryActivity.class));
+            }
+        });
+
+        btnLogout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                logoutUser();
+            }
+        });
+    }
+
+    private void setupOnBackPressedCallback() {
+        OnBackPressedCallback callback = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                finish();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, callback);
+    }
+
+    @Override
     public boolean onSupportNavigateUp() {
-        onBackPressed();
+        finish();
         return true;
     }
 }
