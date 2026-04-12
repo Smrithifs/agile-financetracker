@@ -473,4 +473,124 @@ public class FirebaseHelper {
     public boolean isUserLoggedIn() {
         return mAuth.getCurrentUser() != null;
     }
+
+    // Additional Expense Management Methods
+    
+    // Get all transactions with date filtering
+    public interface TransactionCallback {
+        void onCallback(ArrayList<Transaction> transactions);
+    }
+    
+    public void getAllTransactions(TransactionCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(new ArrayList<>());
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId).collection("transactions")
+          .orderBy("date", com.google.firebase.firestore.Query.Direction.DESCENDING)
+          .get()
+          .addOnSuccessListener(queryDocumentSnapshots -> {
+              ArrayList<Transaction> transactions = new ArrayList<>();
+              for (com.google.firebase.firestore.DocumentSnapshot doc : queryDocumentSnapshots) {
+                  Transaction transaction = doc.toObject(Transaction.class);
+                  if (transaction != null) {
+                      transaction.setId(doc.getId());
+                      transactions.add(transaction);
+                  }
+              }
+              callback.onCallback(transactions);
+          })
+          .addOnFailureListener(e -> {
+              Log.e(TAG, "Error getting transactions", e);
+              callback.onCallback(new ArrayList<>());
+          });
+    }
+
+    // Get transactions by date range
+    public void getTransactionsByDateRange(String startDate, String endDate, TransactionCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(new ArrayList<>());
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId).collection("transactions")
+          .whereGreaterThanOrEqualTo("date", startDate)
+          .whereLessThanOrEqualTo("date", endDate)
+          .orderBy("date", com.google.firebase.firestore.Query.Direction.DESCENDING)
+          .get()
+          .addOnSuccessListener(queryDocumentSnapshots -> {
+              ArrayList<Transaction> transactions = new ArrayList<>();
+              for (com.google.firebase.firestore.DocumentSnapshot doc : queryDocumentSnapshots) {
+                  Transaction transaction = doc.toObject(Transaction.class);
+                  if (transaction != null) {
+                      transaction.setId(doc.getId());
+                      transactions.add(transaction);
+                  }
+              }
+              callback.onCallback(transactions);
+          })
+          .addOnFailureListener(e -> {
+              Log.e(TAG, "Error getting transactions by date range", e);
+              callback.onCallback(new ArrayList<>());
+          });
+    }
+
+    // Update transaction
+    public void updateTransaction(String transactionId, Transaction transaction, BooleanCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(false);
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId).collection("transactions")
+          .document(transactionId)
+          .set(transaction)
+          .addOnSuccessListener(aVoid -> callback.onCallback(true))
+          .addOnFailureListener(e -> {
+              Log.e(TAG, "Error updating transaction", e);
+              callback.onCallback(false);
+          });
+    }
+
+    // Delete transaction
+    public void deleteTransaction(String transactionId, BooleanCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(false);
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId).collection("transactions")
+          .document(transactionId)
+          .delete()
+          .addOnSuccessListener(aVoid -> callback.onCallback(true))
+          .addOnFailureListener(e -> {
+              Log.e(TAG, "Error deleting transaction", e);
+              callback.onCallback(false);
+          });
+    }
+
+    // Budget Management Methods
+    
+    // Delete budget
+    public void deleteBudget(BooleanCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(false);
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId).collection("budget")
+          .document("monthly_budget")
+          .delete()
+          .addOnSuccessListener(aVoid -> callback.onCallback(true))
+          .addOnFailureListener(e -> {
+              Log.e(TAG, "Error deleting budget", e);
+              callback.onCallback(false);
+          });
+    }
 }
