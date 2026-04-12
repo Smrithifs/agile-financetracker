@@ -11,15 +11,45 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.FinanceTracker">
+        
+        <!-- Login Activity - Launcher -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true">
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:theme="@style/Theme.FinanceTracker.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        
+        <!-- Main Activity - Authenticated users only -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinanceTracker.NoActionBar" />
+            
+        <!-- Register Activity -->
+        <activity
+            android:name=".RegisterActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinanceTracker.NoActionBar"
+            android:parentActivityName=".LoginActivity" />
+            
+        <!-- Password Recovery Activity -->
+        <activity
+            android:name=".PasswordRecoveryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinanceTracker.NoActionBar"
+            android:parentActivityName=".LoginActivity" />
+            
+        <!-- Profile Activity -->
+        <activity
+            android:name=".ProfileActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FinanceTracker.NoActionBar"
+            android:parentActivityName=".MainActivity" />
+            
     </application>
 
 </manifest>

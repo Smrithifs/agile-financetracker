@@ -38,7 +38,7 @@
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Enter Monthly Budget ($)">
+                    android:hint="Enter Monthly Budget (₹)">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/et_monthly_budget"
@@ -100,7 +100,7 @@
                         android:layout_height="wrap_content"
                         android:layout_below="@id/tv_spent_label"
                         android:layout_marginTop="4dp"
-                        android:text="$1,200.00"
+                        android:text="₹1,200.00"
                         android:textColor="@color/red_expense"
                         android:textSize="20sp"
                         android:textStyle="bold" />
@@ -121,7 +121,7 @@
                         android:layout_below="@id/tv_remaining_label"
                         android:layout_alignParentEnd="true"
                         android:layout_marginTop="4dp"
-                        android:text="$800.00"
+                        android:text="₹800.00"
                         android:textColor="@color/green_income"
                         android:textSize="20sp"
                         android:textStyle="bold" />

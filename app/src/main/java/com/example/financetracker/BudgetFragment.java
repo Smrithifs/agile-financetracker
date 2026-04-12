@@ -100,14 +100,14 @@ public class BudgetFragment extends Fragment {
                         double remainingAmount = budget - totalExpense;
 
                         // Update TextVews
-                        tvSpentAmount.setText("$" + String.format("%.2f", spentAmount));
+                        tvSpentAmount.setText("₹" + String.format("%.2f", spentAmount));
 
                         // If expense is more than budget, show remaining as 0 or negative
                         if (remainingAmount < 0) {
-                            tvRemainingAmount.setText("$" + String.format("%.2f", remainingAmount));
+                            tvRemainingAmount.setText("₹" + String.format("%.2f", remainingAmount));
                             tvRemainingAmount.setTextColor(getResources().getColor(R.color.red_expense));
                         } else {
-                            tvRemainingAmount.setText("$" + String.format("%.2f", remainingAmount));
+                            tvRemainingAmount.setText("₹" + String.format("%.2f", remainingAmount));
                             tvRemainingAmount.setTextColor(getResources().getColor(R.color.green_income));
                         }
 

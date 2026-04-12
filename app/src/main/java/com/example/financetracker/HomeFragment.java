@@ -15,7 +15,7 @@ import androidx.fragment.app.FragmentTransaction;
 
 public class HomeFragment extends Fragment {
 
-    private TextView tvTotalBalance, tvTotalIncome, tvTotalExpense;
+    private TextView tvGreeting, tvTotalBalance, tvTotalIncome, tvTotalExpense;
     private TextView tvBudgetText, tvBudgetPercent;
     private ProgressBar pbBudget;
     private Button btnAddIncome, btnAddExpense;
@@ -28,6 +28,7 @@ public class HomeFragment extends Fragment {
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         // 1. Initialize all views using view.findViewById
+        tvGreeting = view.findViewById(R.id.tv_greeting);
         tvTotalBalance = view.findViewById(R.id.tv_total_balance);
         tvTotalIncome = view.findViewById(R.id.tv_total_income);
         tvTotalExpense = view.findViewById(R.id.tv_total_expense);
@@ -40,7 +41,10 @@ public class HomeFragment extends Fragment {
         // 2. Create FirebaseHelper object
         firebaseHelper = new FirebaseHelper(requireContext());
 
-        // 3. Load data from database
+        // 3. Update greeting with username
+        updateGreeting();
+
+        // 4. Load data from database
         updateDashboardData();
 
         // 4. Set click listeners for buttons
@@ -84,9 +88,9 @@ public class HomeFragment extends Fragment {
                                 double balance = totalIncome - totalExpense;
 
                                 // Update UI with currency symbol $
-                                tvTotalIncome.setText("+$" + totalIncome);
-                                tvTotalExpense.setText("-$" + totalExpense);
-                                tvTotalBalance.setText("$" + balance);
+                                tvTotalIncome.setText("+₹" + totalIncome);
+                                tvTotalExpense.setText("-₹" + totalExpense);
+                                tvTotalBalance.setText("₹" + balance);
 
                                 // Budget logic
                                 if (budget == 0) {
@@ -101,12 +105,12 @@ public class HomeFragment extends Fragment {
                                         percent = 100;
                                         tvBudgetText.setText("Budget exceeded!");
                                     } else {
-                                        tvBudgetText.setText("$" + totalExpense + " of $" + budget + " used");
+                                        tvBudgetText.setText("₹" + totalExpense + " of ₹" + budget + " used");
                                     }
 
                                     // Update Progress Bar and Percentage Text
                                     pbBudget.setProgress((int) percent);
-                                    tvBudgetPercent.setText((int) percent + "%");
+                                    tvBudgetPercent.setText((int) percent + "₹");
                                 }
                             }
                         });
@@ -114,6 +118,18 @@ public class HomeFragment extends Fragment {
                 });
             }
         });
+    }
+
+    private void updateGreeting() {
+        com.example.financetracker.utils.SessionManager sessionManager = 
+            new com.example.financetracker.utils.SessionManager(requireContext());
+        String username = sessionManager.getUsername();
+        
+        if (username != null && !username.isEmpty()) {
+            tvGreeting.setText("Hi " + username);
+        } else {
+            tvGreeting.setText("Hi User");
+        }
     }
 
     private void switchFragment(Fragment fragment) {
