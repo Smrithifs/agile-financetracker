@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 import com.example.financetracker.models.Transaction;
 import com.example.financetracker.models.Budget;
+import com.example.financetracker.models.User;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.OnFailureListener;
@@ -27,25 +28,6 @@ public class FirebaseHelper {
         this.context = context;
         db = FirebaseFirestore.getInstance();
         mAuth = FirebaseAuth.getInstance();
-        
-        // Sign in anonymously if not authenticated
-        if (mAuth.getCurrentUser() == null) {
-            signInAnonymously();
-        }
-    }
-
-    private void signInAnonymously() {
-        mAuth.signInAnonymously()
-            .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
-                @Override
-                public void onComplete(Task<AuthResult> task) {
-                    if (task.isSuccessful()) {
-                        Log.d(TAG, "Anonymous sign-in successful");
-                    } else {
-                        Log.e(TAG, "Anonymous sign-in failed", task.getException());
-                    }
-                }
-            });
     }
 
     // Callback interfaces
@@ -59,6 +41,14 @@ public class FirebaseHelper {
 
     public interface StringListCallback {
         void onCallback(ArrayList<String> list);
+    }
+
+    public interface AuthCallback {
+        void onCallback(boolean success, String message);
+    }
+
+    public interface UserCallback {
+        void onCallback(User user);
     }
 
     // Method to insert a transaction
@@ -335,7 +325,7 @@ public class FirebaseHelper {
                       String date = document.getString("date");
                       
                       if (title != null && amount != null && type != null && date != null) {
-                          list.add(type.toUpperCase() + ": " + title + " - $" + amount + " (" + date + ")");
+                          list.add(type.toUpperCase() + ": " + title + " - ₹" + amount + " (" + date + ")");
                       }
                   }
                   callback.onCallback(list);
@@ -348,5 +338,139 @@ public class FirebaseHelper {
                   callback.onCallback(new ArrayList<>());
               }
           });
+    }
+
+    // Authentication Methods
+    
+    // Register new user
+    public void registerUser(String username, String email, String password, AuthCallback callback) {
+        mAuth.createUserWithEmailAndPassword(email, password)
+            .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
+                @Override
+                public void onComplete(Task<AuthResult> task) {
+                    if (task.isSuccessful()) {
+                        // User registered successfully, save additional user data
+                        String userId = mAuth.getCurrentUser().getUid();
+                        User user = new User(userId, username, email);
+                        
+                        db.collection("users").document(userId)
+                          .set(user)
+                          .addOnCompleteListener(new OnCompleteListener<Void>() {
+                              @Override
+                              public void onComplete(Task<Void> task) {
+                                  if (task.isSuccessful()) {
+                                      callback.onCallback(true, "Registration successful");
+                                  } else {
+                                      callback.onCallback(false, "Failed to save user data");
+                                  }
+                              }
+                          });
+                    } else {
+                        String errorMessage = task.getException() != null ? 
+                            task.getException().getMessage() : "Registration failed";
+                        callback.onCallback(false, errorMessage);
+                    }
+                }
+            });
+    }
+
+    // Login user
+    public void loginUser(String email, String password, AuthCallback callback) {
+        mAuth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
+                @Override
+                public void onComplete(Task<AuthResult> task) {
+                    if (task.isSuccessful()) {
+                        // Update last login time
+                        String userId = mAuth.getCurrentUser().getUid();
+                        db.collection("users").document(userId)
+                          .update("lastLogin", com.google.firebase.firestore.FieldValue.serverTimestamp())
+                          .addOnCompleteListener(new OnCompleteListener<Void>() {
+                              @Override
+                              public void onComplete(Task<Void> updateTask) {
+                                  callback.onCallback(true, "Login successful");
+                              }
+                          });
+                    } else {
+                        String errorMessage = task.getException() != null ? 
+                            task.getException().getMessage() : "Login failed";
+                        callback.onCallback(false, errorMessage);
+                    }
+                }
+            });
+    }
+
+    // Password recovery
+    public void resetPassword(String email, AuthCallback callback) {
+        mAuth.sendPasswordResetEmail(email)
+            .addOnCompleteListener(new OnCompleteListener<Void>() {
+                @Override
+                public void onComplete(Task<Void> task) {
+                    if (task.isSuccessful()) {
+                        callback.onCallback(true, "Password reset email sent");
+                    } else {
+                        String errorMessage = task.getException() != null ? 
+                            task.getException().getMessage() : "Failed to send reset email";
+                        callback.onCallback(false, errorMessage);
+                    }
+                }
+            });
+    }
+
+    // Logout user
+    public void logoutUser() {
+        mAuth.signOut();
+    }
+
+    // Get current user data
+    public void getCurrentUser(UserCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(null);
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId)
+          .get()
+          .addOnCompleteListener(new OnCompleteListener<com.google.firebase.firestore.DocumentSnapshot>() {
+              @Override
+              public void onComplete(Task<com.google.firebase.firestore.DocumentSnapshot> task) {
+                  if (task.isSuccessful() && task.getResult().exists()) {
+                      User user = task.getResult().toObject(User.class);
+                      callback.onCallback(user);
+                  } else {
+                      callback.onCallback(null);
+                  }
+              }
+          });
+    }
+
+    // Update user profile
+    public void updateUserProfile(String username, AuthCallback callback) {
+        if (mAuth.getCurrentUser() == null) {
+            callback.onCallback(false, "User not logged in");
+            return;
+        }
+
+        String userId = mAuth.getCurrentUser().getUid();
+        db.collection("users").document(userId)
+          .update("username", username)
+          .addOnCompleteListener(new OnCompleteListener<Void>() {
+              @Override
+              public void onComplete(Task<Void> task) {
+                  if (task.isSuccessful()) {
+                      callback.onCallback(true, "Profile updated successfully");
+                  } else {
+                      String errorMessage = task.getException() != null ? 
+                          task.getException().getMessage() : "Failed to update profile";
+                      callback.onCallback(false, errorMessage);
+                  }
+              }
+          });
+    }
+
+    // Check if user is logged in
+    public boolean isUserLoggedIn() {
+        return mAuth.getCurrentUser() != null;
     }
 }

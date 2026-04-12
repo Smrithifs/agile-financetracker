@@ -75,9 +75,9 @@ public class ReportFragment extends Fragment {
                         double savings = income - expense;
 
                         // Update Summary Section with currency symbol $
-                        tvIncome.setText("+$" + income);
-                        tvExpense.setText("-$" + expense);
-                        tvSavings.setText("$" + savings);
+                        tvIncome.setText("+₹" + income);
+                        tvExpense.setText("-₹" + expense);
+                        tvSavings.setText("₹" + savings);
 
                         // Category-wise spending using real database values
                         firebaseHelper.getCategoryExpense("Food", new FirebaseHelper.DoubleCallback() {
@@ -95,9 +95,9 @@ public class ReportFragment extends Fragment {
                                                 tvCatEnt.setText("Entertainment");
 
                                                 // Update amount values with real data
-                                                tvCatFoodAmount.setText("$" + foodExpense);
-                                                tvCatTransportAmount.setText("$" + transportExpense);
-                                                tvCatEntAmount.setText("$" + entertainmentExpense);
+                                                tvCatFoodAmount.setText("₹" + foodExpense);
+                                                tvCatTransportAmount.setText("₹" + transportExpense);
+                                                tvCatEntAmount.setText("₹" + entertainmentExpense);
 
                                                 // Configure PieChart using MPAndroidChart
                                                 setupPieChart(foodExpense, transportExpense, entertainmentExpense);

@@ -6,4 +6,10 @@
     </style>
 
     <style name="Theme.FinanceTracker" parent="Base.Theme.FinanceTracker" />
+    
+    <!-- NoActionBar theme for activities without action bar -->
+    <style name="Theme.FinanceTracker.NoActionBar" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
 </resources>

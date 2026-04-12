@@ -41,7 +41,7 @@ public class ExpenseFragment extends Fragment {
         btnSave = view.findViewById(R.id.btn_save_expense);
 
         // 2. Initialize FirebaseHelper object
-        firebaseHelper = new FirebaseHelper(getContext());
+        firebaseHelper = new FirebaseHelper(requireContext());
 
         // 3. Initialize Spinner with expense categories
         String[] categories = {"Food", "Travel", "Shopping", "Bills", "Entertainment", "Health", "Other"};
