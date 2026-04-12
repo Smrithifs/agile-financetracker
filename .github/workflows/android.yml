@@ -67,18 +67,18 @@ jobs:
 
     # 12. Upload APK artifacts
     - name: Upload build artifacts
-      uses: actions/upload-artifact@v3
-      with:
-        name: apk-builds
-        path: |
-          app/build/outputs/apk/debug/
-          app/build/outputs/apk/release/
-        retention-days: 30
+      - name: Upload build artifacts
+  uses: actions/upload-artifact@v4
+  with:
+    name: apk-builds
+    path: |
+      app/build/outputs/apk/debug/
+      app/build/outputs/apk/release/
+    retention-days: 30
 
-    # 13. Upload Lint Report
-    - name: Upload Lint Report
-      uses: actions/upload-artifact@v3
-      with:
-        name: lint-report
-        path: app/build/reports/lint-results-debug.html
-        retention-days: 30
+- name: Upload Lint Report
+  uses: actions/upload-artifact@v4
+  with:
+    name: lint-report
+    path: app/build/reports/lint-results-debug.html
+    retention-days: 30
