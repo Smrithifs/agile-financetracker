@@ -87,7 +87,7 @@ public class HomeFragment extends Fragment {
                             public void onCallback(double budget) {
                                 double balance = totalIncome - totalExpense;
 
-                                // Update UI with currency symbol $
+
                                 tvTotalIncome.setText("+₹" + totalIncome);
                                 tvTotalExpense.setText("-₹" + totalExpense);
                                 tvTotalBalance.setText("₹" + balance);
